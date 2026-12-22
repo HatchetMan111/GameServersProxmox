@@ -1,0 +1,33 @@
+[Unit]
+Description=Silverware Game Servers - Proxmox deployer
+Documentation=https://github.com/HatchetMan111/GameServersProxmox
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gameservers
+Group=gameservers
+WorkingDirectory=/opt/gameservers/proxmox-deployer
+EnvironmentFile=/opt/gameservers/.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+# Long timeout: a deploy request runs the game's install script synchronously.
+ExecStart=/opt/gameservers/.venv/bin/gunicorn --bind 0.0.0.0:5555 --workers 2 --timeout 3600 --graceful-timeout 30 --access-logfile - --error-logfile - run:app
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/gameservers
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

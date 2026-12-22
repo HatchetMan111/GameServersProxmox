@@ -3,7 +3,12 @@ Flask routes for the Game Server Deployer
 Handles web UI and API endpoints for deployment management.
 """
 
-from flask import Blueprint, render_template, request, jsonify, redirect, url_for
+import os
+
+from flask import (
+    Blueprint, render_template, request, jsonify, redirect, url_for,
+    current_app, send_from_directory, make_response
+)
 from app import db
 from app.models import ProxmoxConnection, Deployment, Credential
 from app.proxmox_client import ProxmoxClient
@@ -14,6 +19,61 @@ from app.game_servers import (
 from app.install_scripts import get_install_script, get_available_scripts
 
 main_bp = Blueprint('main', __name__)
+
+
+# ============================================
+# HEALTH + PWA / STATIC ROUTES
+# ============================================
+
+def _no_cache(response):
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return response
+
+
+@main_bp.route('/health')
+def health():
+    """Liveness endpoint for the Proxmox installer and uptime checks."""
+    return jsonify({'status': 'ok', 'service': 'silverware-game-servers'})
+
+
+@main_bp.route('/manifest.webmanifest')
+def manifest():
+    response = make_response(send_from_directory(
+        current_app.static_folder, 'manifest.webmanifest',
+        mimetype='application/manifest+json'))
+    return _no_cache(response)
+
+
+@main_bp.route('/sw.js')
+def service_worker():
+    response = make_response(send_from_directory(
+        current_app.static_folder, 'sw.js', mimetype='application/javascript'))
+    response.headers['Service-Worker-Allowed'] = '/'
+    return _no_cache(response)
+
+
+@main_bp.route('/offline.html')
+def offline_page():
+    response = make_response(send_from_directory(
+        current_app.static_folder, 'offline.html', mimetype='text/html'))
+    return _no_cache(response)
+
+
+@main_bp.route('/icons/<path:filename>')
+def icons(filename):
+    response = make_response(send_from_directory(
+        os.path.join(current_app.static_folder, 'icons'), filename))
+    response.headers['Cache-Control'] = 'public, max-age=86400'
+    return response
+
+
+@main_bp.route('/favicon.ico')
+def favicon():
+    response = make_response(send_from_directory(
+        os.path.join(current_app.static_folder, 'icons'), 'favicon.ico',
+        mimetype='image/x-icon'))
+    response.headers['Cache-Control'] = 'public, max-age=86400'
+    return response
 
 
 # ============================================

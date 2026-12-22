@@ -32,3 +32,6 @@ packer_cache/
 Thumbs.db
 .idea/
 .vscode/
+
+# Test artifacts (Playwright screenshots/reports)
+harness/screenshots/

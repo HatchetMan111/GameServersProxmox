@@ -23,7 +23,14 @@ versions follow [SemVer](https://semver.org/).
 - `.env.example` said port 5000; the deployer runs on 5555.
 
 ### Added
-- `LICENSE` (MIT; the README already claimed it), `CHANGELOG.md`, `ROADMAP.md`, `SECURITY.md`,
+- Proxmox-VE-One-Liner-Installer (`install/gameservers.sh`) mit automatischer Storage-/Template-Wahl,
+  unprivilegiertem LXC, systemd-Unit (`deploy/gameservers.service`), Update-Modus und Fehlerkette;
+  Mock-Harness (`harness/installer_mock_test.sh`) und Playwright-UI/PWA-Harness (`harness/ui_check.py`).
+- `/health`-Endpunkt, PWA-Manifest, Service Worker mit Offline-Shell, Icons (192/512/maskable,
+  Apple-Touch 180, Favicon), lokal gebündelte Bootstrap-/Bootstrap-Icons-Assets.
+- Responsive Mobile-/Tablet-Navigation (Topbar, Offcanvas-Drawer, Bottom-Nav mit Safe-Area),
+  Desktop-Sidebar, 16-px-Formularfelder, Touch-Ziele ≥ 40 px, `:focus-visible`-Zustände.
+- `LICENSE` (MIT; die README behauptete sie bereits), `CHANGELOG.md`, `ROADMAP.md`, `SECURITY.md`,
   `CONTRIBUTING.md`, `CONTRIBUTORS.md`, root `.gitignore`.
 - `docs/architecture.md`, `docs/api.md`, `docs/data-model.md`, `docs/running.md`, and
   `docs/games.md` generated from the real catalog.

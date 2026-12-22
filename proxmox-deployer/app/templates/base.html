@@ -2,10 +2,20 @@
 <html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0d1117">
+    <meta name="description" content="Silverware Game Servers – deploy dedicated game servers to Proxmox VE as LXC containers.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Silverware">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>{% block title %}Silverware Game Server Deployer{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="{{ url_for('main.favicon') }}" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <style>
         :root {
             --bs-body-bg: #0d1117;
@@ -17,6 +27,12 @@
             --success-color: #3fb950;
             --warning-color: #d29922;
             --danger-color: #f85149;
+            --mobile-nav-height: 3.75rem;
+        }
+
+        html, body {
+            overflow-x: clip;
+            overscroll-behavior-x: none;
         }
 
         body {
@@ -24,13 +40,39 @@
             min-height: 100vh;
         }
 
+        img, svg {
+            max-width: 100%;
+        }
+
+        a:focus-visible,
+        button:focus-visible,
+        .btn:focus-visible,
+        .nav-link:focus-visible,
+        .form-control:focus-visible,
+        .form-select:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
         .sidebar {
             background-color: var(--sidebar-bg);
             border-right: 1px solid var(--card-border);
-            min-height: 100vh;
+            height: 100vh;
             position: fixed;
+            top: 0;
+            left: 0;
             width: 260px;
             padding-top: 1rem;
+            overflow-y: auto;
+            z-index: 1020;
         }
 
         .sidebar .nav-link {
@@ -58,6 +100,36 @@
         .main-content {
             margin-left: 260px;
             padding: 2rem;
+            width: calc(100% - 260px);
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .main-content h1 {
+            font-size: clamp(1.5rem, 3vw, 2.25rem);
+            overflow-wrap: anywhere;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            min-width: 0;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
         }
 
         .brand {
@@ -77,6 +149,12 @@
             font-size: 0.75rem;
         }
 
+        /* Mobile-only chrome; hidden on desktop */
+        .mobile-topbar,
+        .mobile-bottomnav {
+            display: none;
+        }
+
         .card {
             background-color: var(--card-bg);
             border: 1px solid var(--card-border);
@@ -87,6 +165,8 @@
             background-color: transparent;
             border-bottom: 1px solid var(--card-border);
             font-weight: 600;
+            flex-wrap: wrap;
+            gap: 0.5rem;
         }
 
         .server-card {
@@ -94,10 +174,12 @@
             cursor: pointer;
         }
 
-        .server-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-            border-color: var(--accent-color);
+        @media (hover: hover) {
+            .server-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+                border-color: var(--accent-color);
+            }
         }
 
         .server-icon {
@@ -108,6 +190,7 @@
             align-items: center;
             justify-content: center;
             font-size: 24px;
+            flex-shrink: 0;
         }
 
         .category-badge {
@@ -188,6 +271,11 @@
             --bs-table-border-color: var(--card-border);
         }
 
+        .table-responsive {
+            overscroll-behavior-x: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
         .port-badge {
             background-color: rgba(88, 166, 255, 0.1);
             color: var(--accent-color);
@@ -223,6 +311,7 @@
 
         .search-box {
             max-width: 400px;
+            width: 100%;
             margin-bottom: 1.5rem;
         }
 
@@ -233,6 +322,23 @@
             margin-bottom: 0.5rem;
         }
 
+        .breadcrumb {
+            flex-wrap: wrap;
+        }
+
+        .breadcrumb-item {
+            overflow-wrap: anywhere;
+        }
+
+        .card-body,
+        .list-group-item,
+        .breadcrumb-item,
+        .server-card h5,
+        .env-var-row,
+        .table td {
+            overflow-wrap: anywhere;
+        }
+
         .toast-container {
             position: fixed;
             top: 20px;
@@ -240,45 +346,258 @@
             z-index: 1100;
         }
 
-        @media (max-width: 768px) {
+        .offcanvas {
+            background-color: var(--sidebar-bg);
+            max-width: 86vw;
+        }
+
+        .offcanvas .nav-link {
+            color: var(--bs-body-color);
+            padding: 0.75rem 1.25rem;
+            border-radius: 6px;
+            margin: 2px 8px;
+            display: flex;
+            align-items: center;
+        }
+
+        .offcanvas .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+        }
+
+        .offcanvas .nav-link.active {
+            background-color: rgba(88, 166, 255, 0.15);
+            color: var(--accent-color);
+        }
+
+        .mobile-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--accent-color);
+            font-weight: 600;
+            font-size: 1.1rem;
+            text-decoration: none;
+            min-width: 0;
+        }
+
+        .mobile-menu-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            color: var(--bs-body-color);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            background-color: transparent;
+        }
+
+        .mobile-menu-btn i {
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+
+        .mobile-nav-item {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: var(--mobile-nav-height);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            color: #8b949e;
+            text-decoration: none;
+            font-size: 0.7rem;
+            line-height: 1.1;
+            padding: 0.35rem 0.25rem;
+            white-space: nowrap;
+        }
+
+        .mobile-nav-item i {
+            font-size: 1.3rem;
+            line-height: 1;
+        }
+
+        .mobile-nav-item.active {
+            color: var(--accent-color);
+        }
+
+        @media (max-width: 991.98px) {
             .sidebar {
-                width: 100%;
-                position: relative;
-                min-height: auto;
+                display: none;
             }
+
+            .app-shell {
+                display: block;
+            }
+
             .main-content {
                 margin-left: 0;
+                width: 100%;
+                max-width: 100%;
+                padding: 1rem 1rem calc(var(--mobile-nav-height) + 1.25rem + env(safe-area-inset-bottom));
+            }
+
+            .mobile-topbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                position: sticky;
+                top: 0;
+                z-index: 1030;
+                background-color: var(--sidebar-bg);
+                border-bottom: 1px solid var(--card-border);
+                padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+            }
+
+            .mobile-bottomnav {
+                display: flex;
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 1030;
+                background-color: var(--sidebar-bg);
+                border-top: 1px solid var(--card-border);
+                padding-bottom: env(safe-area-inset-bottom);
+                padding-left: env(safe-area-inset-left);
+                padding-right: env(safe-area-inset-right);
+            }
+
+            /* iOS Safari zooms on inputs below 16px; keep touch targets >= 40px. */
+            form .row,
+            .modal-body .row {
+                row-gap: 0.75rem;
+            }
+
+            .form-control,
+            .form-select,
+            input:not([type="checkbox"]):not([type="radio"]),
+            select,
+            textarea {
+                font-size: 16px;
+            }
+
+            .form-control,
+            .form-select {
+                min-height: 44px;
+            }
+
+            .mobile-brand {
+                min-height: 44px;
+            }
+
+            .main-content a:not(.btn):not(.mobile-nav-item):not(.text-decoration-none),
+            .breadcrumb-item a {
+                display: inline-flex;
+                align-items: center;
+                min-height: 40px;
+            }
+
+            .form-check {
+                min-height: 40px;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding-left: 0;
+            }
+
+            .form-check .form-check-input,
+            .form-switch .form-check-input {
+                float: none;
+                margin-top: 0;
+                margin-left: 0 !important;
+                flex-shrink: 0;
+            }
+
+            .form-check-label {
+                padding-left: 0 !important;
+            }
+
+            .btn {
+                min-height: 40px;
+            }
+
+            .btn-sm {
+                min-height: 40px;
+                min-width: 40px;
+            }
+
+            .btn-close {
+                min-width: 40px;
+                min-height: 40px;
+                padding: 0.6rem;
+            }
+
+            .offcanvas .nav-link {
+                min-height: 44px;
+            }
+
+            .server-icon {
+                width: 44px;
+                height: 44px;
+                font-size: 22px;
+            }
+
+            .list-group-item {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+
+            .toast-container {
+                top: calc(0.75rem + env(safe-area-inset-top));
+                left: 12px;
+                right: 12px;
+            }
+
+            .toast {
+                width: 100%;
+            }
+
+            .modal-dialog {
+                margin: 0.5rem;
+            }
+
+            .stat-card {
+                padding: 1rem;
+            }
+
+            .stat-card h2 {
+                font-size: 2rem;
             }
         }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-    <div class="d-flex">
-        <!-- Sidebar -->
-        <nav class="sidebar">
+    <div class="app-shell">
+        <!-- Desktop sidebar -->
+        <nav class="sidebar" aria-label="Main navigation">
             <div class="brand">
                 <h4><i class="bi bi-controller"></i> Silverware</h4>
                 <small>Game Server Deployer</small>
             </div>
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                    <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
                         <i class="bi bi-speedometer2"></i> Dashboard
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.endpoint == 'main.servers' %}active{% endif %}" href="{{ url_for('main.servers') }}">
+                    <a class="nav-link {% if request.endpoint == 'main.servers' and not request.args.get('category') %}active{% endif %}" href="{{ url_for('main.servers') }}" {% if request.endpoint == 'main.servers' and not request.args.get('category') %}aria-current="page"{% endif %}>
                         <i class="bi bi-grid-3x3-gap"></i> Game Servers
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.endpoint == 'main.deployments' %}active{% endif %}" href="{{ url_for('main.deployments') }}">
+                    <a class="nav-link {% if request.endpoint == 'main.deployments' %}active{% endif %}" href="{{ url_for('main.deployments') }}" {% if request.endpoint == 'main.deployments' %}aria-current="page"{% endif %}>
                         <i class="bi bi-hdd-stack"></i> Deployments
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.endpoint == 'main.settings' %}active{% endif %}" href="{{ url_for('main.settings') }}">
+                    <a class="nav-link {% if request.endpoint == 'main.settings' %}active{% endif %}" href="{{ url_for('main.settings') }}" {% if request.endpoint == 'main.settings' %}aria-current="page"{% endif %}>
                         <i class="bi bi-gear"></i> Settings
                     </a>
                 </li>
@@ -290,7 +609,7 @@
             <ul class="nav flex-column">
                 {% for cat_key, cat in categories.items() %}
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('main.servers', category=cat_key) }}">
+                    <a class="nav-link {% if request.endpoint == 'main.servers' and request.args.get('category') == cat_key %}active{% endif %}" href="{{ url_for('main.servers', category=cat_key) }}">
                         <i class="bi bi-{{ cat.icon }}"></i> {{ cat.name }}
                     </a>
                 </li>
@@ -298,16 +617,86 @@
             </ul>
         </nav>
 
+        <!-- Mobile drawer -->
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
+            <div class="offcanvas-header border-bottom">
+                <h5 class="offcanvas-title" id="mobileNavLabel"><i class="bi bi-controller me-2"></i>Silverware</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
+            </div>
+            <div class="offcanvas-body p-0">
+                <ul class="nav flex-column py-2">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
+                            <i class="bi bi-speedometer2"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'main.servers' and not request.args.get('category') %}active{% endif %}" href="{{ url_for('main.servers') }}">
+                            <i class="bi bi-grid-3x3-gap"></i> Game Servers
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'main.deployments' %}active{% endif %}" href="{{ url_for('main.deployments') }}">
+                            <i class="bi bi-hdd-stack"></i> Deployments
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'main.settings' %}active{% endif %}" href="{{ url_for('main.settings') }}">
+                            <i class="bi bi-gear"></i> Settings
+                        </a>
+                    </li>
+                </ul>
+                <div class="px-3 mt-2">
+                    <small class="text-muted">Categories</small>
+                </div>
+                <ul class="nav flex-column pb-3">
+                    {% for cat_key, cat in categories.items() %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'main.servers' and request.args.get('category') == cat_key %}active{% endif %}" href="{{ url_for('main.servers', category=cat_key) }}">
+                            <i class="bi bi-{{ cat.icon }}"></i> {{ cat.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Mobile top bar -->
+        <header class="mobile-topbar">
+            <a class="mobile-brand" href="{{ url_for('main.index') }}">
+                <i class="bi bi-controller"></i><span>Silverware</span>
+            </a>
+            <button class="mobile-menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-controls="mobileNav" aria-label="Open navigation menu">
+                <i class="bi bi-list"></i>
+            </button>
+        </header>
+
         <!-- Main Content -->
         <main class="main-content flex-grow-1">
             {% block content %}{% endblock %}
         </main>
     </div>
 
+    <!-- Mobile bottom navigation -->
+    <nav class="mobile-bottomnav" aria-label="Primary navigation">
+        <a class="mobile-nav-item {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
+            <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a class="mobile-nav-item {% if request.endpoint == 'main.servers' %}active{% endif %}" href="{{ url_for('main.servers') }}" {% if request.endpoint == 'main.servers' %}aria-current="page"{% endif %}>
+            <i class="bi bi-grid-3x3-gap"></i><span>Servers</span>
+        </a>
+        <a class="mobile-nav-item {% if request.endpoint == 'main.deployments' %}active{% endif %}" href="{{ url_for('main.deployments') }}" {% if request.endpoint == 'main.deployments' %}aria-current="page"{% endif %}>
+            <i class="bi bi-hdd-stack"></i><span>Deployments</span>
+        </a>
+        <a class="mobile-nav-item {% if request.endpoint == 'main.settings' %}active{% endif %}" href="{{ url_for('main.settings') }}" {% if request.endpoint == 'main.settings' %}aria-current="page"{% endif %}>
+            <i class="bi bi-gear"></i><span>Settings</span>
+        </a>
+    </nav>
+
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     <script>
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
@@ -342,6 +731,15 @@
             return result;
         }
     </script>
+    {% if not config.DEBUG %}
+    <script>
+        if ('serviceWorker' in navigator && window.isSecureContext) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+            });
+        }
+    </script>
+    {% endif %}
     {% block extra_js %}{% endblock %}
 </body>
 </html>
