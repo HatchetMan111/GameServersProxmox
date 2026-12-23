@@ -99,8 +99,10 @@ Proxmox-Host von der App verwaltete Spielserver-Container separat aufräumen.
   LAN setzen.
 - **Deploy-Aufrufe dauern lange:** Der systemd-Dienst hat `--timeout 3600`, damit die synchronen
   Install-Script-Läufe nicht in ein Gunicorn-Timeout laufen.
-- **Template/Storage:** Der Installer nutzt `local` für das Template; `local-lvm` (Thin-Pool) wird nur
-  gewählt, wenn die 25-%-Reserve eingehalten ist. Sonst bricht er vor `pct create` ab.
+- **Storage/Template:** Der Installer wählt den Storage automatisch (`lvmthin`/`zfspool`/`btrfs` nur, wenn
+  nach der Disk mindestens 25 % bzw. 5 GB frei bleiben; sonst `dir`/`lvm` mit genug Platz; sonst Abbruch).
+  Das Debian-12-Template kommt aus `local`. Am 2026-12-22 mit nur 22,8 GB freiem Thin-Pool wählte das
+  Script `local` (dir); am 2026-12-23 mit 44,4 GB frei `local-lvm` – beides regelkonform.
 - **GUI/API des Proxmox-Hosts:** Der Installer installiert nur den Deployer-Container, keine Spielserver.
   Diese werden erst über die Web-UI auf dem Ziel-Host angelegt.
 
@@ -119,6 +121,47 @@ python3 harness/ui_check.py --base-url http://localhost:5555 --outdir harness/sc
 # Installer-Mock (ohne echten Proxmox-Host, nutzt User-Namespace)
 unshare -Ur bash harness/installer_mock_test.sh
 ```
+
+### Live-Test-Nachweis
+
+**Real auf Proxmox VE 9.1.1 getestet (2026-12-23, `ProxSmartHome` 10.120.1.11, Kernel 6.17.2-2-pve):**
+
+- Getesteter Installer-Commit: `39e3db04a4334f1939b4d1b6c53c0100dee1df2f` (`main`); Raw-Link
+  `https://raw.githubusercontent.com/HatchetMan111/GameServersProxmox/main/install/gameservers.sh` →
+  HTTP 200, SHA-256 `7a230cf790e701451df1bf78de78466905dcede41dedbb6048a993ec7db8db39` (identisch mit lokal).
+- **Frischer Install** über den veröffentlichten One-Liner mit `-- --non-interactive` → Exit 0.
+  CT **104** `gameservers` @ **10.120.1.99:5555**, 1 vCPU / 1024 MB RAM / 4 GB Disk, `unprivileged: 1`,
+  `onboot: 1`, `features: nesting=1,keyctl=1`, Storage **`local-lvm`** (Thin-Pool, 44,4 GB frei,
+  25-%-Reserve eingehalten), Template `local:vztmpl/debian-12-standard_12.12-1_amd64.tar.zst`.
+  `.env` = `600 gameservers:gameservers`, DB `/var/lib/gameservers/deployer.db` = `640`, Dienst aktiv.
+- `systemctl is-active gameservers` = `active`; `GET /health` = `200 application/json`
+  (`{"status":"ok","service":"silverware-game-servers"}`), `GET /` = `200`.
+- **Reboot-Test:** `pct reboot 104` → Dienst wieder `active` (Poll nach 4 Iterationen), HTTP `/health`
+  und `/` = `200`, IP unverändert `10.120.1.99`, `onboot: 1`.
+- **Update-Test** über denselben veröffentlichten One-Liner mit `-- --update` → Exit 0, CT per Hostname
+  gefunden. `.env` unverändert (SHA-256 `1afabdee…6cabc`), DB unverändert (SHA-256 `1ab4d2c8…569124`),
+  MainPID `7281 → 403` (Dienst neu gestartet), `active`, `/health` = `200`.
+- **UI/PWA:** `harness/ui_check.py` gegen die Live-Instanz über SSH-Tunnel (`localhost` →
+  `10.120.1.99:5555`): **617 passed, 0 failed, 0 skipped** (Mobile 320/360/375/390/414/430 px,
+  Tablet 768 px, Desktop 1024/1280/1440/1920 px; Drawer/Modals, Inputs ≥ 16 px, Touch-Ziele ≥ 40 px,
+  `:focus-visible`, Hover). Direkt über LAN-HTTP `http://10.120.1.99:5555`: **614 passed, 0 failed,
+  1 skipped** (nur Service-Worker/Offline-Test, da LAN-HTTP kein Secure Context ist). PWA: Manifest,
+  Icons 192/512/maskable, Apple-Touch 180, Favicon = 200; `/sw.js` und `/manifest.webmanifest` mit
+  `no-cache`; Service Worker auf `localhost` registriert, Offline-Reload zeigt die gecachte App-Shell.
+  Screenshots (320/390/768/1440 px, Drawer, Modal, Offline-Shell) liegen unter
+  `docs/screenshots/proxmox-live-*.png`.
+- Logs auf dem Host: `/root/gameservers-install-2026-12-23-084802.log`,
+  `/root/gameservers-update-2026-12-23-085457.log` (Rechte `600`, Root-Passwort-Zeile redigiert).
+- Hinweis: Der Test-CT **104** wurde nach dem Test nicht entfernt; Root-Passwort wird hier nicht
+  dokumentiert. Am 2026-12-22 lief derselbe One-Liner bereits erfolgreich auf CT 128 mit Storage `local`
+  (siehe Storage-Hinweis oben); CT 128 war am Morgen des 23.12. nicht mehr vorhanden, daher wurde der
+  Live-Test auf dem aktuellen Host-Zustand mit CT 104 wiederholt.
+
+| Live 390 px | Live 1440 px |
+|---|---|
+| ![Live Mobile Dashboard](docs/screenshots/proxmox-live-390-dashboard.png) | ![Live Desktop Dashboard](docs/screenshots/proxmox-live-1440-dashboard.png) |
+| **Mobile Drawer** | **Offline-App-Shell (localhost)** |
+| ![Live Drawer](docs/screenshots/proxmox-live-390-mobile-drawer.png) | ![Live Offline](docs/screenshots/proxmox-live-390-offline-shell.png) |
 
 ## Status
 
